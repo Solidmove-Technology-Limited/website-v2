@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PayClarity | Powered by DPY</title>
+    <style>
+        body {
+            background-color: #0b1120;
+            color: #ffffff;
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .login-card {
+            background-color: #111c2e;
+            padding: 40px;
+            border-radius: 12px;
+            text-align: center;
+            width: 300px;
+            border: 1px solid #1e293b;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 5px;
+            color: #ffffff;
+        }
+        p {
+            color: #94a3b8;
+            margin-bottom: 30px;
+            font-size: 0.9rem;
+        }
+        .btn {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            background-color: #f97316; /* The Orange from your mockup */
+            color: white;
+            transition: background-color 0.3s;
+        }
+        .btn:hover {
+            background-color: #ea580c;
+        }
+        #status {
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: #10b981;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-card">
+        <h1>PayClarity</h1>
+        <p>Wallet system powered by DPY</p>
+        
+        <button class="btn" onclick="connectToBackend()">Sign Up</button>
+        <button class="btn" onclick="connectToBackend()">Login</button>
+
+        <div id="status"></div>
+    </div>
+
+    <script>
+        // This script connects your website to your live Render backend!
+        async function connectToBackend() {
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML = "Connecting to DPY Core...";
+            statusDiv.style.color = "#eab308"; // Yellow
+
+            try {
+                // This calls your live Render URL
+                const response = await fetch('https://dpy-core-api.onrender.com/');
+                const data = await response.json();
+                
+                if (data.status === "operational") {
+                    statusDiv.innerHTML = "✅ DPY Core Connected!";
+                    statusDiv.style.color = "#10b981"; // Green
+                }
+            } catch (error) {
+                statusDiv.innerHTML = "❌ Connection Failed.";
+                statusDiv.style.color = "#ef4444"; // Red
+            }
+        }
+    </script>
+
+</body>
+</html>
