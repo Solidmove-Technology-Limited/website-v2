@@ -4,7 +4,7 @@ Official website for **SOLIDMOVE TECHNOLOGY LIMITED** (RC: 9619709), built as pa
 
 ## 🌐 Live Site
 
-👉 https://solidmove-technology-limited.github.io/website/
+👉 https://solidmove-technology-limited.github.io/website-v2/
 
 ## 📋 About
 
@@ -22,16 +22,22 @@ SOLIDMOVE TECHNOLOGY LIMITED builds governed AI infrastructure, trust networks, 
 | **Founder & CEO** | Stephen Osabuohien |
 | **Ecosystem** | Steph-Tech |
 
-## 📁 Files
+## 📁 Pages
 
 - `index.html` — Main page
-- `style.css` — Styles
-- `script.js` — Interactivity
+- `about.html` — Company details
+- `leadership.html` — CEO Profile
+- `osa.html` — SolidMove AI Engine
+- `payclarity.html` — Payments & Billing
+- `pyramidedi.html` — Data Exchange
+- `onspace.html` — Workspace Platform
+- `contact.html` — Contact Page
+- `blog.html` — Knowledge Center
 
 ## 📬 Contact
 
 - **Email:** solidmovetechnologylimited@gmail.com
-- **Website:** https://solidmove-technology-limited.github.io/website/
+- **Website:** https://solidmove-technology-limited.github.io/website-v2/
 
 ---
 
