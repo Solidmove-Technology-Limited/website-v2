@@ -5,7 +5,7 @@ This change connects the Website V2 app page to Pyramide's existing identity and
 
 ## API contract verified from Pyramide source
 - `POST /login` accepts `{ "email": "...", "password": "..." }` and returns `access_token`, `refresh_token`, `token_type`, and `expires_in`.
-- `GET /auth/me` requires a bearer access token and returns `id`, `username`, and `email`.
+- `GET /me` requires a bearer access token and returns `id`, `username`, and `email`.
 - `POST /refresh` accepts `{ "refresh_token": "..." }` and returns a rotated token pair.
 - `GET /wallet/me` requires a bearer access token and returns `currency`, `available`, `pending`, `ledger`, `status`, and `minor_units: true`.
 - Wallet balances are integer minor units. The app converts the available balance from minor to major units for display.
