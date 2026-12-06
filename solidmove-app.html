@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>SolidMove App</title>
+<meta name="pyramide-api-base" content="" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
     :root {
@@ -150,100 +151,179 @@
 </div>
 
 <script>
-    const API_URL = "https://dpy-core-api.onrender.com"; 
+    // Set the deployed Pyramide base URL in the meta tag above before enabling login.
+    const API_URL = (document.querySelector('meta[name="pyramide-api-base"]')?.content || '').trim().replace(/\/+$/, '');
+
+    function apiError(data, fallback) {
+        return (data && (data.detail || data.message)) || fallback;
+    }
+
+    async function apiRequest(path, options = {}, token = '') {
+        if (!API_URL) {
+            throw new Error('Pyramide API address is not configured yet. Set the pyramide-api-base meta tag to the verified Pyramide deployment URL.');
+        }
+        const headers = { ...(options.headers || {}) };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const response = await fetch(`${API_URL}${path}`, { ...options, headers });
+        let data = {};
+        try { data = await response.json(); } catch (_) {}
+        if (!response.ok) throw new Error(apiError(data, `Pyramide request failed (${response.status}).`));
+        return data;
+    }
+
+    function saveTokens(tokens) {
+        sessionStorage.setItem('pyramide_access_token', tokens.access_token);
+        sessionStorage.setItem('pyramide_refresh_token', tokens.refresh_token);
+    }
+
+    function clearTokens() {
+        sessionStorage.removeItem('pyramide_access_token');
+        sessionStorage.removeItem('pyramide_refresh_token');
+    }
+
+    async function getCurrentUser(token) {
+        return apiRequest('/me', {}, token);
+    }
+
+    async function refreshAccessToken() {
+        const refreshToken = sessionStorage.getItem('pyramide_refresh_token');
+        if (!refreshToken) throw new Error('Your session has expired. Please log in again.');
+        const tokens = await apiRequest('/refresh', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh_token: refreshToken })
+        });
+        saveTokens(tokens);
+        return tokens.access_token;
+    }
+
+    async function authenticatedRequest(path) {
+        let token = sessionStorage.getItem('pyramide_access_token');
+        if (!token) throw new Error('Please log in again.');
+        try {
+            return await apiRequest(path, {}, token);
+        } catch (error) {
+            if (!/401|expired|Invalid/i.test(error.message)) throw error;
+            token = await refreshAccessToken();
+            return apiRequest(path, {}, token);
+        }
+    }
+
+    function showApp(user) {
+        document.getElementById('login-screen').classList.remove('active');
+        document.getElementById('app-screen').classList.add('active');
+        document.getElementById('bottom-nav').style.display = 'flex';
+        document.getElementById('user-email').textContent = user.email;
+    }
 
     async function login() {
-        const email = document.getElementById('email').value;
+        const email = document.getElementById('email').value.trim();
         const password = document.getElementById('password').value;
         const btn = document.getElementById('login-btn');
         const loader = document.getElementById('login-loader');
 
-        if(!email || !password) return alert("Enter email and password");
+        if (!email || !password) return alert('Enter email and password.');
 
+        btn.disabled = true;
         btn.style.display = 'none';
         loader.style.display = 'block';
 
         try {
-            const response = await fetch(`${API_URL}/auth/login`, {
+            const tokens = await apiRequest('/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: email, password: password })
+                body: JSON.stringify({ email, password })
             });
-
-            if (response.ok) {
-                const data = await response.json();
-                localStorage.setItem('token', data.access_token);
-                localStorage.setItem('email', data.user.email);
-                
-                document.getElementById('login-screen').classList.remove('active');
-                document.getElementById('app-screen').classList.add('active');
-                document.getElementById('bottom-nav').style.display = 'flex';
-                document.getElementById('user-email').innerText = data.user.email;
-                
-                loadWallet(data.access_token);
-            } else {
-                alert("Login failed. Check your credentials.");
-            }
+            saveTokens(tokens);
+            const user = await getCurrentUser(tokens.access_token);
+            showApp(user);
+            await loadWallet();
         } catch (error) {
-            alert("Network error. Render might be waking up. Wait 30 seconds and try again.");
+            clearTokens();
+            alert(error.message || 'Login failed. Please check your credentials and try again.');
         } finally {
+            btn.disabled = false;
             btn.style.display = 'block';
             loader.style.display = 'none';
         }
     }
 
-    async function loadWallet(token) {
+    async function loadWallet() {
+        const balance = document.getElementById('wallet-balance');
+        balance.textContent = '—';
         try {
-            const response = await fetch(`${API_URL}/wallet/me`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            if (response.ok) {
-                const data = await response.json();
-                document.getElementById('wallet-balance').innerText = data.balance.toFixed(2);
-            }
-        } catch (e) {
-            console.log("Wallet error.");
+            const wallet = await authenticatedRequest('/wallet/me');
+            const currency = wallet.currency || 'NGN';
+            const availableMinor = Number(wallet.available);
+            if (!Number.isFinite(availableMinor)) throw new Error('Pyramide returned an invalid wallet balance.');
+            const availableMajor = availableMinor / 100;
+            balance.textContent = new Intl.NumberFormat('en-NG', {
+                style: 'currency',
+                currency,
+                minimumFractionDigits: 2
+            }).format(availableMajor).replace(/^NGN\s?/, '').replace(/^₦\s?/, '');
+            document.querySelector('.w-label').textContent = 'Available balance';
+        } catch (error) {
+            balance.textContent = 'Unavailable';
+            console.error('Pyramide wallet request failed:', error.message);
         }
+    }
+
+    function appendMessage(message, kind) {
+        const chatArea = document.getElementById('chat-area');
+        const bubble = document.createElement('div');
+        bubble.className = `msg ${kind}`;
+        bubble.textContent = message;
+        chatArea.appendChild(bubble);
+        chatArea.scrollTop = chatArea.scrollHeight;
     }
 
     function sendMessage() {
         const input = document.getElementById('chat-input');
-        const text = input.value;
-        if(!text) return;
-
-        const chatArea = document.getElementById('chat-area');
-        
-        chatArea.innerHTML += `<div class="msg user">${text}</div>`;
+        const message = input.value.trim();
+        if (!message) return;
+        appendMessage(message, 'user');
         input.value = '';
-        chatArea.scrollTop = chatArea.scrollHeight;
-
-        setTimeout(() => {
-            chatArea.innerHTML += `<div class="msg bot">OSA: I am processing your command via DPY Core. Full AI routing is being activated.</div>`;
-            chatArea.scrollTop = chatArea.scrollHeight;
-        }, 1000);
+        appendMessage('OSA chat is not connected to a live OSA service yet. Your message has not been sent to an AI backend.', 'bot');
     }
 
-    function handleKeyPress(e) {
-        if(e.key === 'Enter') sendMessage();
+    function handleKeyPress(event) {
+        if (event.key === 'Enter') sendMessage();
     }
 
     function logout() {
-        localStorage.removeItem('token');
-        localStorage.removeItem('email');
+        // Pyramide currently exposes no logout/token-revocation endpoint.
+        // This clears the browser session only; issued JWTs expire server-side.
+        clearTokens();
         document.getElementById('app-screen').classList.remove('active');
         document.getElementById('login-screen').classList.add('active');
         document.getElementById('bottom-nav').style.display = 'none';
         document.getElementById('email').value = '';
         document.getElementById('password').value = '';
+        document.getElementById('wallet-balance').textContent = '0.00';
     }
 
-    if(localStorage.getItem('token')) {
-        document.getElementById('login-screen').classList.remove('active');
-        document.getElementById('app-screen').classList.add('active');
-        document.getElementById('bottom-nav').style.display = 'flex';
-        document.getElementById('user-email').innerText = localStorage.getItem('email');
-        loadWallet(localStorage.getItem('token'));
+    async function restoreSession() {
+        const token = sessionStorage.getItem('pyramide_access_token');
+        if (!token) return;
+        try {
+            let user;
+            try {
+                user = await getCurrentUser(token);
+            } catch (error) {
+                if (!/401|expired|Invalid/i.test(error.message)) throw error;
+                const refreshed = await refreshAccessToken();
+                user = await getCurrentUser(refreshed);
+            }
+            showApp(user);
+            await loadWallet();
+        } catch (error) {
+            clearTokens();
+            console.warn('Saved session could not be restored:', error.message);
+        }
     }
+
+    restoreSession();
 </script>
 </body>
                                    </html>
