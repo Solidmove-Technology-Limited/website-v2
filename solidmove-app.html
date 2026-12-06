@@ -163,11 +163,11 @@
             throw new Error('Pyramide API address is not configured yet. Set the pyramide-api-base meta tag to the verified Pyramide deployment URL.');
         }
         const headers = { ...(options.headers || {}) };
-        if (token) headers.Authorization = \`Bearer \${token}\`;
-        const response = await fetch(\`\${API_URL}\${path}\`, { ...options, headers });
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const response = await fetch(`${API_URL}${path}`, { ...options, headers });
         let data = {};
         try { data = await response.json(); } catch (_) {}
-        if (!response.ok) throw new Error(apiError(data, \`Pyramide request failed (\${response.status}).\`));
+        if (!response.ok) throw new Error(apiError(data, `Pyramide request failed (${response.status}).`));
         return data;
     }
 
@@ -272,7 +272,7 @@
     function appendMessage(message, kind) {
         const chatArea = document.getElementById('chat-area');
         const bubble = document.createElement('div');
-        bubble.className = \`msg \${kind}\`;
+        bubble.className = `msg ${kind}`;
         bubble.textContent = message;
         chatArea.appendChild(bubble);
         chatArea.scrollTop = chatArea.scrollHeight;
