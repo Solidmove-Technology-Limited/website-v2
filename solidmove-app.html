@@ -182,7 +182,7 @@
     }
 
     async function getCurrentUser(token) {
-        return apiRequest('/auth/me', {}, token);
+        return apiRequest('/me', {}, token);
     }
 
     async function refreshAccessToken() {
